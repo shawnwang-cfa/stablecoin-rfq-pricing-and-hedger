@@ -101,22 +101,28 @@ func (v *VPINCalculator) ingest(volume, buyFrac float64) {
 	}
 }
 
-// Score returns the current VPIN in [0, 1]. Returns 0 if no full bucket has closed yet.
+// Score returns the current VPIN in [0, 1] with a 4-bucket minimum warmup denominator
+// so a single opening trade cannot falsely spike VPIN to 1.0 and halt benign flow.
 func (v *VPINCalculator) Score() float64 {
 	v.mu.RLock()
 	defer v.mu.RUnlock()
 
 	if len(v.buckets) == 0 {
-		if v.curVol <= 0 {
-			return 0
-		}
-		return math.Abs(v.curBuy-v.curSell) / v.curVol
+		return 0
 	}
 	var sumImb float64
 	for _, b := range v.buckets {
 		sumImb += math.Abs(b.buyVol - b.sellVol)
 	}
-	return sumImb / (float64(len(v.buckets)) * v.bucketVolume)
+	denom := len(v.buckets)
+	minWarmup := 4
+	if v.windowSize < minWarmup {
+		minWarmup = v.windowSize
+	}
+	if denom < minWarmup {
+		denom = minWarmup
+	}
+	return sumImb / (float64(denom) * v.bucketVolume)
 }
 
 // CompletedBuckets returns the number of full volume buckets currently in the rolling window.

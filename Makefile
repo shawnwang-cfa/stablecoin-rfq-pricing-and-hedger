@@ -1,4 +1,4 @@
-.PHONY: vet test bench demo-book demo-feed demo-toxic-sim
+.PHONY: vet test bench demo-book demo-feed demo-toxic-sim demo-hedge
 
 vet:
 	go vet ./...
@@ -17,3 +17,6 @@ demo-feed:
 
 demo-toxic-sim:
 	go run ./cmd/demo-toxic-sim
+
+demo-hedge:
+	go run ./cmd/demo-hedge
