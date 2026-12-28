@@ -1,4 +1,4 @@
-.PHONY: vet test bench demo-book
+.PHONY: vet test bench demo-book demo-feed
 
 vet:
 	go vet ./...
@@ -11,3 +11,6 @@ bench:
 
 demo-book:
 	go run ./cmd/demo-book
+
+demo-feed:
+	go run ./cmd/demo-feed --mode=replay
