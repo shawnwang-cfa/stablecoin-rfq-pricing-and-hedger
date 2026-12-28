@@ -1,4 +1,4 @@
-.PHONY: vet test bench demo-book demo-feed demo-toxic-sim demo-hedge
+.PHONY: vet test bench demo-book demo-feed demo-toxic-sim demo-hedge sim-report run-server verify-all
 
 vet:
 	go vet ./...
@@ -7,7 +7,7 @@ test:
 	go test -race -cover -v ./...
 
 bench:
-	go test -bench=. -benchmem ./...
+	go test -bench=. -benchmem ./internal/orderbook ./internal/rfq ./internal/sor
 
 demo-book:
 	go run ./cmd/demo-book
@@ -20,3 +20,12 @@ demo-toxic-sim:
 
 demo-hedge:
 	go run ./cmd/demo-hedge
+
+sim-report:
+	go run ./cmd/sim-export
+	python3 analytics/generate_report.py
+
+run-server:
+	go run ./cmd/rfq-server -addr :8080
+
+verify-all: vet test bench demo-book demo-feed demo-toxic-sim demo-hedge sim-report

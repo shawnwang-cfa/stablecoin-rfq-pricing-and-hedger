@@ -7,16 +7,28 @@ on:
   pull_request:
 
 jobs:
-  go-test:
+  go-and-analytics:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Vet
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Go Vet
         run: go vet ./...
-      - name: Test with Race Detector
+      - name: Go Race Tests & Coverage
         run: go test -race -cover -v ./...
-      - name: Verify Demo CLI Build
-        run: go run ./cmd/demo-book > /dev/null
+      - name: Verify All Demo CLIs & Server Build
+        run: |
+          go build ./...
+          go run ./cmd/demo-book > /dev/null
+          go run ./cmd/demo-feed --mode=replay > /dev/null
+          go run ./cmd/demo-toxic-sim > /dev/null
+          go run ./cmd/demo-hedge > /dev/null
+      - name: Verify 1,000-RFQ Simulation & Python Report Generator
+        run: |
+          go run ./cmd/sim-export
+          python3 analytics/generate_report.py
