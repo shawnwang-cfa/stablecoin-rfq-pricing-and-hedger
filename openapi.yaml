@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: Stablecoin & Multi-Currency FX OTC RFQ Pricing & Hedging API
+  version: 1.0.0
+  description: >
+    Institutional OTC RFQ auto-quoting, Avellaneda-Stoikov inventory-skew pricing,
+    Ed25519 Signed Firm Quote execution, VPIN/Markout toxic-flow defense, and
+    multi-venue CEX/XRPL/AMM Smart Order Router auto-hedging engine.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      summary: Service health and Ed25519 signer public key
+      responses:
+        "200":
+          description: Service operational status
+  /metrics:
+    get:
+      summary: Prometheus text telemetry (quotes, VPIN, inventory skew, SOR savings, PnL)
+      responses:
+        "200":
+          description: Prometheus exposition format
+  /v1/inventory:
+    get:
+      summary: Live multi-currency desk inventory and risk utilization (USD, RLUSD, USDC, EURC, CAD)
+      responses:
+        "200":
+          description: Position snapshot array
+  /v1/book/{base}/{quote}:
+    get:
+      summary: Consolidated fee-adjusted L2 order book and venue staleness health
+      parameters:
+        - name: base
+          in: path
+          required: true
+          schema:
+            type: string
+            example: RLUSD
+        - name: quote
+          in: path
+          required: true
+          schema:
+            type: string
+            example: USDC
+      responses:
+        "200":
+          description: Consolidated top-of-book, L2 bids/asks, and active/stale venue health
+        "404":
+          description: Pair book not found
+  /v1/rfq/quote:
+    post:
+      summary: Request an Ed25519-signed executable firm OTC quote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pair, side, base_qty]
+              properties:
+                client_id:
+                  type: string
+                  example: CIRCLE_MINT_PARTNER_1
+                client_tier:
+                  type: string
+                  enum: [TIER1_BANK, MARKET_MAKER, CORP_TREASURY]
+                pair:
+                  type: string
+                  example: RLUSD/USDC
+                side:
+                  type: string
+                  enum: [BUY, SELL]
+                base_qty:
+                  type: number
+                  example: 1000000
+                ttl_ms:
+                  type: integer
+                  example: 2500
+      responses:
+        "200":
+          description: Ed25519 Signed Firm Quote with skew/spread attribution
+        "422":
+          description: Quote rejected (hard inventory limit, clip throttle, or VPIN/depeg halt)
+        "503":
+          description: No active non-stale liquidity
+  /v1/rfq/execute:
+    post:
+      summary: Execute a previously issued Ed25519 Signed Firm Quote atomically
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Exact SignedQuote JSON returned by POST /v1/rfq/quote
+      responses:
+        "200":
+          description: FillReceipt confirming atomic inventory booking and post-trade auto-hedge trigger
+        "403":
+          description: Invalid or tampered Ed25519 signature
+        "409":
+          description: Quote already executed (replay prevented)
+        "410":
+          description: Quote TTL expired
