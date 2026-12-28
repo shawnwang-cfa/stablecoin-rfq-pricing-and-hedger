@@ -1,0 +1,19 @@
+# Binaries
+bin/
+*.exe
+*.out
+*.test
+
+# Coverage & profiles
+coverage.out
+*.prof
+
+# Python (Phase 6 analytics)
+__pycache__/
+.venv/
+*.pyc
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
